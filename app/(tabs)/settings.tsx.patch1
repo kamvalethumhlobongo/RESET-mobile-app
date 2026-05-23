@@ -1,0 +1,13 @@
+--- original
++++ fixed
+@@ -22,8 +22,8 @@
+     try {
+       const { data: { user } } = await supabase.auth.getUser();
+-        Alert.alert('Error', 'Please sign in.');
+-        return;
++      if (!user || !user.id) {
++        Alert.alert('Error', 'Please sign in.');
++        return;
++      }
+ 
+       const portalUrl = await stripeService.createPortalSession(user.id);

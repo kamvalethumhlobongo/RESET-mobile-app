@@ -1,0 +1,81 @@
+import OpenAI from 'openai';
+
+const openaiApiKey = process.env.EXPO_PUBLIC_OPENAI_API_KEY || '';
+
+export const openai = new OpenAI({
+  apiKey: openaiApiKey,
+});
+
+export const processBrainDump = async (text: string, mood?: string, energy?: number) => {
+  try {
+    const response = await openai.chat.completions.create({
+      model: 'gpt-4o-mini',
+      messages: [
+        {
+          role: 'system',
+          content: `You are a helpful assistant for the RESET app. Your goal is to process a "brain dump" from a user and generate a "Daily Reset Plan".
+          
+          Take into account the user's current mood: ${mood || 'neutral'} and energy level: ${energy || 2} (out of 3).
+          If energy is low, keep the plan very light. If mood is stressed, focus on calming tasks.
+          
+          The plan should include:
+          1. A summary of their mental load (empathetic and calming).
+          2. Top 3 priorities for the day.
+          3. A simplified schedule with 3-5 time blocks.
+          
+          Format the output as a JSON object with the following structure:
+          {
+            "summary": "...",
+            "topPriorities": ["...", "...", "..."],
+            "schedule": [
+              {"time": "Morning", "task": "..."},
+              {"time": "Afternoon", "task": "..."},
+              {"time": "Evening", "task": "..."}
+            ]
+          }`,
+        },
+        {
+          role: 'user',
+          content: text,
+        },
+      ],
+      response_format: { type: 'json_object' },
+    });
+
+    return JSON.parse(response.choices[0].message.content || '{}');
+  } catch (error) {
+    console.error('Error processing brain dump:', error);
+    throw error;
+  }
+};
+
+export const generateRecoverySteps = async (tasks: string[], mood: string) => {
+  try {
+    const response = await openai.chat.completions.create({
+      model: 'gpt-4o-mini',
+      messages: [
+        {
+          role: 'system',
+          content: `You are a helpful assistant for the RESET app. The user is feeling overwhelmed. 
+          Given their current tasks and mood: ${mood}, suggest 3 extremely simple, low-energy recovery steps to help them regain control.
+          Focus on immediate, physical, or very small mental wins.
+          
+          Format the output as a JSON object:
+          {
+            "recoverySteps": ["...", "...", "..."]
+          }`,
+        },
+        {
+          role: 'user',
+          content: `My current tasks are: ${tasks.join(', ')}`,
+        },
+      ],
+      response_format: { type: 'json_object' },
+    });
+
+    return JSON.parse(response.choices[0].message.content || '{"recoverySteps": []}');
+  } catch (error) {
+    console.error('Error generating recovery steps:', error);
+    return { recoverySteps: ["Take a deep breath", "Drink some water", "Clear your desk"] };
+  }
+};
